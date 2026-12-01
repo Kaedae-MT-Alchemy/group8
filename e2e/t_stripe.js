@@ -1,5 +1,17 @@
-// Stripe Checkout (test mode) end to end against the live build (BASE=http://localhost:8090/).
+﻿// Stripe Checkout (test mode) end to end against the live build (BASE=http://localhost:8090/).
 const L = require('./lib');
+async function stripeFill(page, sels, value) {
+  for (let t = 0; t < 30; t++) {
+    for (const f of page.frames()) {
+      for (const sel of sels) {
+        const el = f.locator(sel).first();
+        if (await el.count().catch(() => 0)) { await el.click(); await el.pressSequentially(value, { delay: 30 }); return; }
+      }
+    }
+    await page.waitForTimeout(1000);
+  }
+  throw new Error('stripe field not found ' + sels[0]);
+}
 (async () => {
   const { browser, page } = await L.start(1280, 900);
   await L.signIn(page, 'learner@mtalchemy.demo', 'AlchemyLearner!26');
@@ -17,16 +29,16 @@ const L = require('./lib');
   await page.waitForTimeout(4000);
   await L.shot(page, 'stripe_checkout');
   // Stripe-hosted test page: published test card.
-  await page.locator('#cardNumber').fill('4242 4242 4242 4242');
-  await page.locator('#cardExpiry').fill('12 / 30');
-  await page.locator('#cardCvc').fill('123');
+  await stripeFill(page, ['#cardNumber', 'input[name=cardnumber]', 'input[name=number]', 'input[placeholder*="Card number"]', 'input[placeholder*="1234"]'], '4242424242424242');
+  await stripeFill(page, ['#cardExpiry', 'input[name=exp-date]', 'input[name=expiry]', 'input[placeholder*="MM"]'], '1230');
+  await stripeFill(page, ['#cardCvc', 'input[name=cvc]', 'input[placeholder*="code"]', 'input[placeholder*="CVC"]'], '123');
   const name = page.locator('#billingName');
   if (await name.count()) await name.fill('Aisha Rahman');
   const country = page.locator('#billingCountry');
   if (await country.count()) await country.selectOption('MY').catch(() => {});
   const postal = page.locator('#billingPostalCode');
   if (await postal.count() && await postal.isVisible()) await postal.fill('55100');
-  await page.locator('button[type=submit]').first().click();
+  await L.shot(page, 'stripe_filled'); await stripeFill(page, ['input[placeholder*="First and last"]', '#billingName'], 'Aisha Rahman'); let paid = false; for (const f of page.frames()) { const b = f.getByRole('button', { name: /^Pay/ }); if (!paid && await b.count().catch(() => 0)) { await b.last().click(); paid = true; } } if (!paid) await page.mouse.click(910, 694);
   await page.waitForURL(/localhost:8090/, { timeout: 60000 });
   await page.waitForTimeout(7000);
   await L.expectText(page, 'Payment successful', 'back in app, payment confirmed via server');
@@ -54,3 +66,6 @@ const L = require('./lib');
   await browser.close();
   console.log('FAILURES', L.failures());
 })();
+
+
+

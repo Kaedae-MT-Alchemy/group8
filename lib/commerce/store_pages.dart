@@ -161,11 +161,27 @@ class _ProductCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProductArtwork(product: product, height: 170),
-        const SizedBox(height: 16),
-        Eyebrow(product.digital ? 'Digital download' : 'Physical product'),
-        const SizedBox(height: 8),
-        Text(product.name, style: Theme.of(context).textTheme.titleLarge),
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => go(context, '/product', arguments: product.id),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ProductArtwork(product: product, height: 170),
+                const SizedBox(height: 16),
+                Eyebrow(
+                  product.digital ? 'Digital download' : 'Physical product',
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  product.name,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 8),
         Text(product.description, maxLines: 3, overflow: TextOverflow.ellipsis),
         const SizedBox(height: 12),

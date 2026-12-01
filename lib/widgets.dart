@@ -34,8 +34,12 @@ const corporateNavItems = <String, String>{
 };
 
 void go(BuildContext context, String route, {Object? arguments}) {
-  if (ModalRoute.of(context)?.settings.name != route) {
+  final current = ModalRoute.of(context)?.settings;
+  if (current?.name != route) {
     Navigator.pushNamed(context, route, arguments: arguments);
+  } else if (arguments != null && current?.arguments != arguments) {
+    // Same page, different item (e.g. a related product): swap it in place.
+    Navigator.pushReplacementNamed(context, route, arguments: arguments);
   }
 }
 
